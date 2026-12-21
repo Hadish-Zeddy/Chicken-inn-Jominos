@@ -1,6 +1,6 @@
 # Chicken-inn — DevSecOps + GitOps food-ordering platform
 
-A React + Node.js food-ordering starter using the same two-repository delivery architecture as the Tic-Tac-Toe project:
+A React + Node.js food-ordering starter using Jenkins for CI/CD, SonarQube for SAST and Trivy for container image scanning:
 
 - Application repository: frontend, API, tests, Dockerfile, SonarQube and a root-level Jenkinsfile.
 - GitOps repository: Kubernetes manifests and Argo CD Application.
