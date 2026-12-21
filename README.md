@@ -1,4 +1,4 @@
-# Chicken-in Jominos — DevSecOps + GitOps food-ordering platform
+# Chicken-inn — DevSecOps + GitOps food-ordering platform
 
 A React + Node.js food-ordering starter using the same two-repository delivery architecture as the Tic-Tac-Toe project:
 
