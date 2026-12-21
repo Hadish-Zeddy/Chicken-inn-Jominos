@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: chicken_jominos
+      POSTGRES_USER: chicken_app
+      POSTGRES_PASSWORD: local-only-change-me
+    ports: ["5432:5432"]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db-schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chicken_app -d chicken_jominos"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  app:
+    build: .
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://chicken_app:local-only-change-me@postgres:5432/chicken_jominos
+      DB_SSL: "false"
+    ports: ["3000:3000"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+volumes:
+  postgres_data:

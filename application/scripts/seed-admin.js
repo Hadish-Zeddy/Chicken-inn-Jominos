@@ -1,0 +1,3 @@
+import pg from 'pg'; import bcrypt from 'bcryptjs';
+if(!process.env.ADMIN_EMAIL||!process.env.ADMIN_PASSWORD||process.env.ADMIN_PASSWORD.length<14) throw new Error('Set ADMIN_EMAIL and a strong ADMIN_PASSWORD (14+ chars).');
+const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DB_SSL==='true'?{rejectUnauthorized:true}:undefined}); const hash=await bcrypt.hash(process.env.ADMIN_PASSWORD,12); await pool.query("INSERT INTO users(name,email,password_hash,role) VALUES('Platform Admin',$1,$2,'admin') ON CONFLICT(email) DO NOTHING",[process.env.ADMIN_EMAIL.toLowerCase(),hash]); await pool.end();

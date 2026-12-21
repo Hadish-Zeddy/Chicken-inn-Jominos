@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: chicken-in-jominos
+  namespace: chicken-in-jominos
+  labels:
+    app.kubernetes.io/name: chicken-in-jominos
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: chicken-in-jominos
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
