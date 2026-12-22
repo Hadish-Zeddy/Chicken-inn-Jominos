@@ -93,7 +93,13 @@ pipeline {
     stage('SonarQube quality gate') {
       steps {
         timeout(time: 10, unit: 'MINUTES') {
-          waitForQualityGate abortPipeline: true
+          script {
+            def qualityGate = waitForQualityGate()
+            echo "SonarQube Quality Gate status: ${qualityGate.status}"
+            if (qualityGate.status != 'OK') {
+              error("SonarQube Quality Gate failed: ${qualityGate.status}. Stopping pipeline before image build, push, signing or deployment.")
+            }
+          }
         }
       }
     }
