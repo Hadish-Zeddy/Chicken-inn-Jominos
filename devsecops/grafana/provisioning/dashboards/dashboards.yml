@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  - name: Chicken-in Jominos
+    orgId: 1
+    folder: Chicken-in Jominos
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards
