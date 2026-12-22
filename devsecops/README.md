@@ -47,6 +47,16 @@ docker exec chicken-jominos-jenkins cat /var/jenkins_home/secrets/initialAdminPa
 
 SonarQube first login is admin/admin; change it immediately. Configure project key `chicken-in-jominos`, Jenkins server name `SonarQube`, scanner tool `SonarScanner`, and webhook `https://YOUR_JENKINS_HOST/sonarqube-webhook/`.
 
+### Configure a blocking SonarQube Quality Gate
+
+In SonarQube, open **Quality Gates** and create a gate named `Chicken-Jominos-Strict`. Add conditions on **new code** so the gate fails when:
+- New Bugs is greater than 0.
+- New Vulnerabilities is greater than 0.
+- New Security Hotspots Reviewed is below 100%.
+
+Assign this gate to the `chicken-in-jominos` project under **Project Settings → Quality Gate** (or make it the global default). The Jenkinsfile waits up to 10 minutes for the analysis result and explicitly calls `error()` unless the returned status is `OK`. This blocks the later Trivy/image build, image push/signing and GitOps deployment stages. Keep the SonarQube webhook configured at `https://YOUR_JENKINS_HOST/sonarqube-webhook/` so Jenkins receives the quality-gate result promptly.
+
+
 ## Start the application
 
 In the application directory, configure its database and set `METRICS_BEARER_TOKEN` to the same value stored in `devsecops/secrets/app_metrics_token`. Then run:
