@@ -142,6 +142,96 @@
           "refId": "A"
         }
       ]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Jenkins availability",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 6,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "targets": [
+        {
+          "expr": "default_jenkins_up",
+          "legendFormat": "Jenkins up (1 = healthy)",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Jenkins executor utilisation",
+      "gridPos": {
+        "x": 6,
+        "y": 24,
+        "w": 9,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "targets": [
+        {
+          "expr": "default_jenkins_executors_busy",
+          "legendFormat": "Busy",
+          "refId": "A"
+        },
+        {
+          "expr": "default_jenkins_executors_available",
+          "legendFormat": "Available",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Jenkins build outcomes by job",
+      "gridPos": {
+        "x": 15,
+        "y": 24,
+        "w": 9,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (jenkins_job) (rate(default_jenkins_builds_success_build_count[15m]))",
+          "legendFormat": "Success {{jenkins_job}}",
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (jenkins_job) (rate(default_jenkins_builds_failed_build_count[15m]))",
+          "legendFormat": "Failed {{jenkins_job}}",
+          "refId": "B"
+        }
+      ]
     }
   ],
   "templating": {
