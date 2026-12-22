@@ -33,6 +33,48 @@ const orderSchema = z.object({
   paymentMethod: z.literal('cash_on_delivery')
 }).strict();
 
+// Prometheus instrumentation. Keep route labels templated to avoid high-cardinality metrics.
+const requestMetrics = new Map();
+const latencyBuckets = [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
+app.use((req, res, next) => {
+  if (req.path === '/metrics') return next();
+  const started = process.hrtime.bigint();
+  res.on('finish', () => {
+    const route = req.route?.path ? String(req.route.path) : (req.path.startsWith('/api/') ? '/api/unmatched' : 'other');
+    const key = JSON.stringify([req.method, route, String(res.statusCode)]);
+    const entry = requestMetrics.get(key) || { count: 0, sum: 0, buckets: latencyBuckets.map(() => 0) };
+    const seconds = Number(process.hrtime.bigint() - started) / 1e9;
+    entry.count += 1;
+    entry.sum += seconds;
+    latencyBuckets.forEach((bound, index) => { if (seconds <= bound) entry.buckets[index] += 1; });
+    requestMetrics.set(key, entry);
+  });
+  next();
+});
+app.get('/metrics', (req, res) => {
+  const token = process.env.METRICS_BEARER_TOKEN;
+  const supplied = (req.headers.authorization || '').replace(/^Bearer\\s+/i, '');
+  if (!token || supplied.length !== token.length || !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(token))) {
+    return res.sendStatus(404);
+  }
+  const lines = [
+    '# HELP chicken_jominos_http_requests_total Total HTTP requests by method, route and status.',
+    '# TYPE chicken_jominos_http_requests_total counter',
+    '# HELP chicken_jominos_http_request_duration_seconds HTTP request duration in seconds.',
+    '# TYPE chicken_jominos_http_request_duration_seconds histogram'
+  ];
+  for (const [key, metric] of requestMetrics) {
+    const [method, route, status] = JSON.parse(key);
+    const labels = `method="${method}",route="${route}",status="${status}"`;
+    lines.push(`chicken_jominos_http_requests_total{${labels}} ${metric.count}`);
+    latencyBuckets.forEach((bound, index) => lines.push(`chicken_jominos_http_request_duration_seconds_bucket{ ${labels},le="${bound}"} ${metric.buckets[index]}`));
+    lines.push(`chicken_jominos_http_request_duration_seconds_bucket{${labels},le="+Inf"} ${metric.count}`);
+    lines.push(`chicken_jominos_http_request_duration_seconds_sum{${labels}} ${metric.sum}`);
+    lines.push(`chicken_jominos_http_request_duration_seconds_count{${labels}} ${metric.count}`);
+  }
+  res.set('Content-Type', 'text/plain; version=0.0.4; charset=utf-8').send(lines.join('\\n') + '\\n');
+});
+
 app.get('/api/health/live', (_req, res) => res.status(200).json({ status: 'ok' }));
 app.get('/api/health/ready', async (_req, res) => {
   if (!pool) return res.status(503).json({ status: 'not_ready', reason: 'DATABASE_URL is not configured' });
