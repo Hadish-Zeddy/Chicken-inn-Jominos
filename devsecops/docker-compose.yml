@@ -1,7 +1,9 @@
 name: chicken-jominos-devsecops
 services:
   jenkins:
-    build:\n      context: ./jenkins\n      dockerfile: Dockerfile
+    build:
+      context: ./jenkins
+      dockerfile: Dockerfile
     container_name: chicken-jominos-jenkins
     restart: unless-stopped
     user: root
@@ -39,7 +41,11 @@ services:
     restart: unless-stopped
     command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=15d]
     ports: ["${PROMETHEUS_PORT:-9090}:9090"]
-    volumes: [./prometheus.yml:/etc/prometheus/prometheus.yml:ro, prometheus_data:/prometheus]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./secrets/app_metrics_token:/etc/prometheus/secrets/app_metrics_token:ro
+      - prometheus_data:/prometheus
+    extra_hosts: ["host.docker.internal:host-gateway"]
     networks: [devsecops]
   grafana:
     image: grafana/grafana:11.5.2
@@ -50,7 +56,10 @@ services:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
       GF_USERS_ALLOW_SIGN_UP: "false"
-    volumes: [grafana_data:/var/lib/grafana, ./grafana/provisioning:/etc/grafana/provisioning:ro, ./grafana/dashboards:/var/lib/grafana/dashboards:ro]
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     networks: [devsecops]
   node-exporter:
     image: prom/node-exporter:v1.9.0
