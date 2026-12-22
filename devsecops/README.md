@@ -66,6 +66,21 @@ The tooling stack scrapes the host-published application at `host.docker.interna
 
 Grafana provisions Prometheus and the Chicken-in Jominos dashboard automatically. The dashboard includes API request rate, HTTP latency, host CPU/memory and container CPU/memory. Jenkins metrics are available in Prometheus for building additional CI dashboards.
 
+## Automated secret and dependency scanning
+
+The repository includes a GitHub Actions workflow at `.github/workflows/security-scan.yml`. It runs on pushes and pull requests targeting `main` and can also be started manually.
+
+Security checks include:
+
+- **Gitleaks:** detects accidentally committed API keys, passwords, tokens and other secret patterns across repository history.
+- **npm audit:** checks the application's npm dependency tree and fails on high/critical advisories.
+- **Dependency Review:** checks dependency changes introduced by pull requests and fails on high-severity findings.
+- **Trivy filesystem scan:** checks dependencies, IaC/configuration and secret patterns for HIGH/CRITICAL findings; results are uploaded to GitHub code scanning when available.
+
+The Jenkinsfile runs Gitleaks in a container and performs `npm audit --audit-level=high` before SonarQube and Trivy gates. The existing Trivy stages also scan the application filesystem and built container image.
+
+**Important:** The workflow creates a temporary npm lockfile only if one is absent. For reproducible dependency resolution, generate and commit `application/package-lock.json` using `npm install` from the application directory, then use `npm ci` in CI. Review and remediate findings rather than suppressing them indiscriminately. If a real secret is detected, revoke/rotate it immediately; deleting it from the latest commit does not remove it from Git history.
+
 ## Operations and security
 
 ```bash
