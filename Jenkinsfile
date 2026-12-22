@@ -51,6 +51,28 @@ pipeline {
       }
     }
 
+    stage('Secret scan') {
+      steps {
+        sh '''
+          docker run --rm -v "$WORKSPACE:/repo" zricethezav/gitleaks:latest detect \
+            --source=/repo --redact --exit-code 1
+        '''
+      }
+    }
+
+    stage('Dependency vulnerability audit') {
+      steps {
+        dir('application') {
+          sh '''
+            if [ ! -f package-lock.json ]; then
+              npm install --package-lock-only --ignore-scripts
+            fi
+            npm audit --audit-level=high
+          '''
+        }
+      }
+    }
+
     stage('SonarQube analysis') {
       steps {
         dir('application') {
