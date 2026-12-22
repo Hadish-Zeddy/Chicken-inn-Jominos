@@ -37,7 +37,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-The Jenkins image is built with the Prometheus metrics plugin. Jenkins metrics are scraped at `/prometheus/`. The root Jenkinsfile continues to run lint/tests, SonarQube analysis and quality gate, Trivy scans, Docker image build/publish/signing and GitOps updates.
+The Jenkins image is built with the Prometheus metrics plugin. Jenkins metrics are scraped at `/prometheus/`. The root Jenkinsfile continues to run lint/tests, SonarQube analysis and quality gate, Trivy scans, Docker image build/publish to Docker Hub/signing and GitOps updates.
 
 Jenkins initial password:
 
@@ -100,3 +100,8 @@ docker compose down
 ```
 
 For production, restrict console ports with firewall/security groups, use HTTPS and strong authentication, back up named volumes, and keep images patched. Never expose Jenkins, SonarQube, Prometheus or Grafana publicly without access controls. Jenkins has access to the host Docker socket; use trusted jobs only and prefer isolated ephemeral build agents. The application metrics endpoint requires bearer-token authentication.
+
+
+### Configure Docker Hub publishing in Jenkins
+
+Create a Docker Hub access token with permission to push to the target repository. In Jenkins, add a **Username with password** credential with ID `dockerhub-push`, using your Docker Hub username and access token (not your account password). Set the Jenkins global or folder environment variable `DOCKERHUB_NAMESPACE` to the lowercase Docker Hub username or organization that owns the image repository. The pipeline publishes `docker.io/DOCKERHUB_NAMESPACE/chicken-in-jominos:<git-commit-sha>` and signs the pushed image digest with Cosign. Ensure the repository exists on Docker Hub and that the credential has write access. Remove the old `ghcr-push` credential and `GHCR_OWNER` configuration after migration.
