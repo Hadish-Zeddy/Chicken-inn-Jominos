@@ -1,0 +1,78 @@
+name: chicken-jominos-devsecops
+services:
+  jenkins:
+    image: jenkins/jenkins:lts-jdk21
+    container_name: chicken-jominos-jenkins
+    restart: unless-stopped
+    user: root
+    ports: ["${JENKINS_HTTP_PORT:-8080}:8080", "${JENKINS_AGENT_PORT:-50000}:50000"]
+    volumes: [jenkins_home:/var/jenkins_home, /var/run/docker.sock:/var/run/docker.sock]
+    networks: [devsecops]
+  sonar-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sonar
+      POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD:?Set SONAR_DB_PASSWORD in .env}
+      POSTGRES_DB: sonarqube
+    volumes: [sonar_db:/var/lib/postgresql/data]
+    networks: [devsecops]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sonar -d sonarqube"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  sonarqube:
+    image: sonarqube:lts-community
+    restart: unless-stopped
+    depends_on:
+      sonar-db: {condition: service_healthy}
+    ports: ["${SONARQUBE_PORT:-9000}:9000"]
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://sonar-db:5432/sonarqube
+      SONAR_JDBC_USERNAME: sonar
+      SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD:?Set SONAR_DB_PASSWORD in .env}
+    volumes: [sonar_data:/opt/sonarqube/data, sonar_extensions:/opt/sonarqube/extensions, sonar_logs:/opt/sonarqube/logs]
+    networks: [devsecops]
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    restart: unless-stopped
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=15d]
+    ports: ["${PROMETHEUS_PORT:-9090}:9090"]
+    volumes: [./prometheus.yml:/etc/prometheus/prometheus.yml:ro, prometheus_data:/prometheus]
+    networks: [devsecops]
+  grafana:
+    image: grafana/grafana:11.5.2
+    restart: unless-stopped
+    depends_on: [prometheus]
+    ports: ["${GRAFANA_PORT:-3001}:3000"]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes: [grafana_data:/var/lib/grafana, ./grafana/provisioning:/etc/grafana/provisioning:ro]
+    networks: [devsecops]
+  node-exporter:
+    image: prom/node-exporter:v1.9.0
+    restart: unless-stopped
+    command: [--path.rootfs=/host]
+    pid: host
+    volumes: [/:/host:ro,rslave]
+    networks: [devsecops]
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.52.1
+    restart: unless-stopped
+    privileged: true
+    devices: [/dev/kmsg]
+    volumes: [/:/rootfs:ro, /var/run:/var/run:ro, /sys:/sys:ro, /var/lib/docker:/var/lib/docker:ro, /dev/disk:/dev/disk:ro]
+    networks: [devsecops]
+networks:
+  devsecops:
+volumes:
+  jenkins_home:
+  sonar_db:
+  sonar_data:
+  sonar_extensions:
+  sonar_logs:
+  prometheus_data:
+  grafana_data:
