@@ -53,7 +53,7 @@ app.use((req, res, next) => {
 });
 app.get('/metrics', (req, res) => {
   const token = process.env.METRICS_BEARER_TOKEN;
-  const supplied = (req.headers.authorization || '').replace(/^Bearer\\s+/i, '');
+  const supplied = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!token || supplied.length !== token.length || !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(token))) {
     return res.sendStatus(404);
   }
@@ -72,7 +72,7 @@ app.get('/metrics', (req, res) => {
     lines.push(`chicken_jominos_http_request_duration_seconds_sum{${labels}} ${metric.sum}`);
     lines.push(`chicken_jominos_http_request_duration_seconds_count{${labels}} ${metric.count}`);
   }
-  res.set('Content-Type', 'text/plain; version=0.0.4; charset=utf-8').send(lines.join('\\n') + '\\n');
+  res.set('Content-Type', 'text/plain; version=0.0.4; charset=utf-8').send(lines.join('\n') + '\n');
 });
 
 app.get('/api/health/live', (_req, res) => res.status(200).json({ status: 'ok' }));
