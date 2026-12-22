@@ -10,9 +10,9 @@ pipeline {
 
   environment {
     APP_NAME = 'chicken-in-jominos'
-    REGISTRY = 'ghcr.io'
-    // Set GHCR_OWNER to the lowercase GitHub owner/org in Jenkins global or folder properties.
-    IMAGE = "ghcr.io/${GHCR_OWNER}/chicken-in-jominos"
+    REGISTRY = 'docker.io'
+    // Set DOCKERHUB_NAMESPACE to your lowercase Docker Hub username or organization.
+    IMAGE = "docker.io/${DOCKERHUB_NAMESPACE}/chicken-in-jominos"
     GITOPS_REPOSITORY = 'YOUR_GITHUB_OWNER/chicken-in-jominos-gitops'
     GITOPS_BRANCH = 'main'
     GITOPS_DIR = 'gitops'
@@ -24,11 +24,11 @@ pipeline {
         checkout scm
         script {
           env.IMAGE_TAG = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
-          if (!env.GHCR_OWNER?.trim()) {
-            error('Set GHCR_OWNER to your lowercase GitHub owner/org in Jenkins configuration.')
+          if (!env.DOCKERHUB_NAMESPACE?.trim()) {
+            error('Set DOCKERHUB_NAMESPACE to your lowercase Docker Hub username or organization in Jenkins configuration.')
           }
-          if (env.GHCR_OWNER != env.GHCR_OWNER.toLowerCase()) {
-            error('GHCR_OWNER must be lowercase for GHCR image naming.')
+          if (env.DOCKERHUB_NAMESPACE != env.DOCKERHUB_NAMESPACE.toLowerCase()) {
+            error('DOCKERHUB_NAMESPACE must be lowercase for Docker Hub image naming.')
           }
         }
       }
@@ -132,13 +132,13 @@ pipeline {
       when { branch 'main' }
       steps {
         withCredentials([
-          usernamePassword(credentialsId: 'ghcr-push', usernameVariable: 'GHCR_USER', passwordVariable: 'GHCR_TOKEN'),
+          usernamePassword(credentialsId: 'dockerhub-push', usernameVariable: 'DOCKERHUB_USER', passwordVariable: 'DOCKERHUB_TOKEN'),
           file(credentialsId: 'cosign-private-key', variable: 'COSIGN_KEY_FILE'),
           string(credentialsId: 'cosign-key-passphrase', variable: 'COSIGN_PASSWORD')
         ]) {
           sh '''
             set +x
-            echo "$GHCR_TOKEN" | docker login "$REGISTRY" -u "$GHCR_USER" --password-stdin
+            echo "$DOCKERHUB_TOKEN" | docker login "$REGISTRY" -u "$DOCKERHUB_USER" --password-stdin
             docker push "$IMAGE:$IMAGE_TAG"
             DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE:$IMAGE_TAG" | cut -d@ -f2)
             test -n "$DIGEST"
