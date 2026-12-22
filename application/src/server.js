@@ -67,7 +67,7 @@ app.get('/metrics', (req, res) => {
     const [method, route, status] = JSON.parse(key);
     const labels = `method="${method}",route="${route}",status="${status}"`;
     lines.push(`chicken_jominos_http_requests_total{${labels}} ${metric.count}`);
-    latencyBuckets.forEach((bound, index) => lines.push(`chicken_jominos_http_request_duration_seconds_bucket{ ${labels},le="${bound}"} ${metric.buckets[index]}`));
+    latencyBuckets.forEach((bound, index) => lines.push(`chicken_jominos_http_request_duration_seconds_bucket{${labels},le="${bound}"} ${metric.buckets[index]}`));
     lines.push(`chicken_jominos_http_request_duration_seconds_bucket{${labels},le="+Inf"} ${metric.count}`);
     lines.push(`chicken_jominos_http_request_duration_seconds_sum{${labels}} ${metric.sum}`);
     lines.push(`chicken_jominos_http_request_duration_seconds_count{${labels}} ${metric.count}`);
