@@ -25,7 +25,7 @@ openssl rand -hex 32 | tee secrets/app_metrics_token
 chmod 600 secrets/app_metrics_token
 ```
 
-Set the exact same token as `METRICS_BEARER_TOKEN` in the application environment. For local Compose, from the `application/` directory run `printf "METRICS_BEARER_TOKEN=%s\\n" "$(cat ../devsecops/secrets/app_metrics_token)" >> .env`. The application exposes a protected `/metrics` endpoint only when this token is configured. The Prometheus container reads the token file. Do not expose the token in source control, logs, or client-side code.
+Set the exact same token as `METRICS_BEARER_TOKEN` in the application environment. For local Compose, from the `application/` directory run `printf "METRICS_BEARER_TOKEN=%s\n" "$(cat ../devsecops/secrets/app_metrics_token)" >> .env`. The application exposes a protected `/metrics` endpoint only when this token is configured. The Prometheus container reads the token file. Do not expose the token in source control, logs, or client-side code.
 
 ## Start the tooling
 
