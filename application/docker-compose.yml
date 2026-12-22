@@ -20,7 +20,8 @@ services:
       NODE_ENV: production
       PORT: 3000
       DATABASE_URL: postgresql://chicken_app:local-only-change-me@postgres:5432/chicken_jominos
-      DB_SSL: "false"\n      METRICS_BEARER_TOKEN: ${METRICS_BEARER_TOKEN:-}
+      DB_SSL: "false"
+      METRICS_BEARER_TOKEN: ${METRICS_BEARER_TOKEN:-}
     ports: ["3000:3000"]
     depends_on:
       postgres:
